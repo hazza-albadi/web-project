@@ -1,8 +1,9 @@
 <!DOCTYPE html>
-<!-- Nashaat Gym - COMP3700 Project Part III
+<!-- Nashaat Gym - COMP3700 Project Part III (updated in Part IV)
      Page: plans.html - plans table made with JavaScript (js/plans.js), add + search forms, FAQ, registration form
-     Styling: Bootstrap 5.3 only (no CSS file, no style tags, no inline styles). -->
-<html lang="en">
+     Styling: Bootstrap 5.3 only (no CSS file, no style tags, no inline styles).
+     Part IV: the search form goes to search.php, the add form to manage.php, the registration form to register.php (checked first by validateRegistration() in js/plans.js). -->
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -69,6 +70,9 @@
                         <li class="nav-item"><a class="nav-link text-nowrap px-xl-2" href="contact.html"><i class="bi bi-envelope me-2 d-xl-none"></i>Contact</a></li>
                     </ul>
                     <div class="d-flex align-items-center gap-2 ms-xl-3 mt-3 mt-xl-0">
+                        <!-- search the database (search.php, Part IV) -->
+                        <a class="btn btn-sm btn-outline-light rounded-circle" href="search.php" aria-label="Search the database" title="Search">
+                            <i class="bi bi-search"></i></a>
                         <!-- dark / light mode button (js/effects.js) -->
                         <button type="button" id="themeToggle" class="btn btn-sm btn-outline-light rounded-circle"
                                 aria-label="Switch between dark and light mode" title="Dark / light mode">
@@ -166,6 +170,7 @@
                 </table>
             </div>
             <p id="planCount" class="small text-secondary"></p>
+            <a class="btn btn-sm btn-outline-success rounded-pill" href="plans.php"><i class="bi bi-database me-1"></i>See the plans from our database (PHP)</a>
         </section>
 
         <!-- ===== SEARCH + ADD forms side by side (2 columns on big screens) ===== -->
@@ -176,43 +181,46 @@
                 <div class="card h-100 border-0 shadow-sm rounded-4 border-success">
                     <div class="card-header bg-success text-white py-3 border-0 fw-semibold"><i class="bi bi-search me-2"></i>Search Plans</div>
                     <div class="card-body">
-                        <form id="searchForm" class="needs-validation" novalidate="novalidate">
+                        <!-- Part IV: the search now runs on the server (search.php reads the plans table) -->
+                        <form id="searchForm" class="needs-validation" novalidate="novalidate" action="search.php" method="get">
+                            <input type="hidden" name="type" value="plans" />
                             <div class="mb-3">
                                 <label for="searchText" class="form-label">Plan name or category</label>
-                                <input type="text" class="form-control rounded-3" id="searchText" placeholder="e.g. year, student" maxlength="30" pattern="[A-Za-z ]*" />
+                                <input type="text" class="form-control rounded-3" id="searchText" name="text" placeholder="e.g. year, student" maxlength="30" pattern="[A-Za-z ]*" />
                                 <div class="invalid-feedback">Letters and spaces only.</div>
                             </div>
                             <div class="mb-3">
                                 <label for="searchMaxPrice" class="form-label">Maximum price (OMR)</label>
-                                <input type="number" class="form-control rounded-3" id="searchMaxPrice" min="1" max="1000" placeholder="e.g. 60" />
+                                <input type="number" class="form-control rounded-3" id="searchMaxPrice" name="max_price" min="1" max="1000" placeholder="e.g. 60" />
                                 <div class="invalid-feedback">A price from 1 to 1000 OMR.</div>
                             </div>
                             <div class="form-check mb-3">
-                                <input class="form-check-input" type="checkbox" id="searchClasses" />
+                                <input class="form-check-input" type="checkbox" id="searchClasses" name="only_classes" value="1" />
                                 <label class="form-check-label" for="searchClasses">Only plans with group classes</label>
                             </div>
-                            <button type="submit" class="btn rounded-pill btn-success">Search</button>
-                            <button type="button" class="btn rounded-pill btn-outline-secondary" id="showAllBtn">Show all</button>
+                            <button type="submit" class="btn rounded-pill btn-success" name="go" value="1">Search</button>
+                            <a class="btn rounded-pill btn-outline-secondary" href="plans.php">Show all plans</a>
                         </form>
                     </div>
                 </div>
             </div>
 
-            <!-- ADD FORM (adds a new Plan object to the array) -->
+            <!-- ADD FORM (Part IV: manage.php saves the new plan in the database with INSERT) -->
             <div class="col-lg-6">
                 <div class="card h-100 border-0 shadow-sm rounded-4 border-warning">
-                    <div class="card-header bg-warning py-3 border-0 fw-semibold"><i class="bi bi-plus-circle me-2"></i>Add a Plan (staff only)</div>
+                    <div class="card-header text-bg-warning py-3 border-0 fw-semibold"><i class="bi bi-plus-circle me-2"></i>Add a Plan (staff only)</div>
                     <div class="card-body">
-                        <form id="addPlanForm" class="needs-validation" novalidate="novalidate">
+                        <form id="addPlanForm" class="needs-validation" novalidate="novalidate" action="manage.php" method="post">
+                            <input type="hidden" name="action" value="add_plan" />
                             <div class="row g-3">
                                 <div class="col-sm-6">
                                     <label for="newName" class="form-label">Plan name</label>
-                                    <input type="text" class="form-control rounded-3" id="newName" required="required" minlength="3" maxlength="30" />
+                                    <input type="text" class="form-control rounded-3" id="newName" name="name" required="required" minlength="3" maxlength="30" pattern="[A-Za-z0-9 ]{3,30}" />
                                     <div class="invalid-feedback">Write a name (3 to 30 letters).</div>
                                 </div>
                                 <div class="col-sm-6">
                                     <label for="newCategory" class="form-label">Category</label>
-                                    <select class="form-select rounded-3" id="newCategory" required="required">
+                                    <select class="form-select rounded-3" id="newCategory" name="category" required="required">
                                         <option value="">Choose...</option>
                                         <option>Standard</option>
                                         <option>Student</option>
@@ -223,31 +231,30 @@
                                 </div>
                                 <div class="col-sm-4">
                                     <label for="newMonths" class="form-label">Months</label>
-                                    <input type="number" class="form-control rounded-3" id="newMonths" required="required" min="0" max="24" />
+                                    <input type="number" class="form-control rounded-3" id="newMonths" name="months" required="required" min="0" max="24" />
                                     <div class="invalid-feedback">0 to 24 (0 = one day).</div>
                                 </div>
                                 <div class="col-sm-4">
                                     <label for="newPrice" class="form-label">Price (OMR)</label>
-                                    <input type="number" class="form-control rounded-3" id="newPrice" required="required" min="1" max="1000" step="0.5" />
+                                    <input type="number" class="form-control rounded-3" id="newPrice" name="price" required="required" min="1" max="1000" step="0.5" />
                                     <div class="invalid-feedback">1 to 1000 OMR.</div>
                                 </div>
                                 <div class="col-sm-4">
                                     <label for="newPt" class="form-label">Free PT sessions</label>
-                                    <input type="number" class="form-control rounded-3" id="newPt" required="required" min="0" max="20" value="0" />
+                                    <input type="number" class="form-control rounded-3" id="newPt" name="pt_sessions" required="required" min="0" max="20" value="0" />
                                     <div class="invalid-feedback">0 to 20.</div>
                                 </div>
                                 <div class="col-12">
                                     <div class="form-check">
-                                        <input class="form-check-input" type="checkbox" id="newClasses" checked="checked" />
+                                        <input class="form-check-input" type="checkbox" id="newClasses" name="has_classes" value="yes" checked="checked" />
                                         <label class="form-check-label" for="newClasses">Group classes included</label>
                                     </div>
                                 </div>
                             </div>
-                            <button type="submit" class="btn rounded-pill btn-warning mt-3">Add to table</button>
+                            <button type="submit" class="btn rounded-pill btn-warning mt-3">Add to database</button>
                             <button type="reset" class="btn rounded-pill btn-outline-secondary mt-3">Clear</button>
                         </form>
-                        <!-- the success message from JavaScript goes here -->
-                        <div id="addMessage"></div>
+                        <p class="small text-body-secondary mt-3 mb-0">Staff can also change prices and delete plans on the <a class="link-success" href="manage.php">Manage page</a>.</p>
                     </div>
                 </div>
             </div>
@@ -302,15 +309,19 @@
             <a href="calculator.html" class="link-success fw-semibold">membership cost calculator</a>.</p>
         </section>
 
-        <!-- ===== REGISTRATION FORM (Bootstrap validation from js/validation.js) =====
-             Sends the data to httpbin.org/get so we can see what was sent. -->
+        <!-- ===== REGISTRATION FORM =====
+             Part IV: validateRegistration() in js/plans.js checks every field BEFORE sending,
+             then register.php checks it again and saves the new member in the database. -->
         <section id="join">
             <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
                 <div class="card-header bg-success text-white py-3 border-0">
                     <h2 class="h4 mb-0"><i class="bi bi-person-plus me-2"></i>Join Nashaat &ndash; Registration Form</h2>
                 </div>
                 <div class="card-body">
-                    <form class="needs-validation" novalidate="novalidate" action="https://httpbin.org/get" method="get">
+                    <form id="registerForm" novalidate="novalidate" action="register.php" method="post">
+
+                        <!-- red box filled by JavaScript when something is wrong -->
+                        <div id="regSummary" class="alert alert-danger border-0 rounded-4 d-none" role="alert"></div>
 
                         <fieldset class="mb-4">
                             <legend class="h6 fw-bold text-uppercase small text-body-secondary border-bottom pb-2">1. Personal information</legend>
@@ -322,7 +333,7 @@
                                 </div>
                                 <div class="col-md-6">
                                     <label for="regEmail" class="form-label">Email</label>
-                                    <input type="email" class="form-control rounded-3" id="regEmail" name="email" required="required" />
+                                    <input type="email" class="form-control rounded-3" id="regEmail" name="email" required="required" maxlength="100" />
                                     <div class="invalid-feedback">Please write a correct email, e.g. ali@gmail.com</div>
                                 </div>
                                 <div class="col-md-6">
@@ -337,6 +348,7 @@
                                 </div>
                                 <div class="col-12">
                                     <span class="form-label d-block">Gender</span>
+                                    <div id="genderGroup">
                                     <div class="form-check form-check-inline">
                                         <input class="form-check-input" type="radio" name="gender" id="genderM" value="male" required="required" />
                                         <label class="form-check-label" for="genderM">Male</label>
@@ -345,6 +357,8 @@
                                         <input class="form-check-input" type="radio" name="gender" id="genderF" value="female" required="required" />
                                         <label class="form-check-label" for="genderF">Female</label>
                                     </div>
+                                    </div>
+                                    <div class="invalid-feedback">Please choose your gender.</div>
                                 </div>
                             </div>
                         </fieldset>
@@ -355,7 +369,7 @@
                                 <div class="col-md-6">
                                     <label for="regPass" class="form-label">Password</label>
                                     <input type="password" class="form-control rounded-3" id="regPass" name="password" required="required" minlength="8" />
-                                    <div class="form-text">At least 8 characters.</div>
+                                    <div class="form-text">At least 8 characters, with letters and numbers.</div>
                                     <div class="invalid-feedback">The password must have at least 8 characters.</div>
                                 </div>
                                 <div class="col-md-6">
@@ -386,27 +400,28 @@
                                     <label for="regStart" class="form-label">Start date</label>
                                     <input type="date" class="form-control rounded-3" id="regStart" name="start_date" required="required" />
                                     <div class="invalid-feedback">Please choose a start date.</div>
+                                    <div class="form-text">From today, up to 3 months ahead.</div>
                                 </div>
                                 <div class="col-12">
                                     <span class="form-label d-block">Classes I am interested in</span>
                                     <div class="form-check form-check-inline">
-                                        <input class="form-check-input" type="checkbox" name="interests" value="hiit" id="intHiit" />
+                                        <input class="form-check-input" type="checkbox" name="interests[]" value="hiit" id="intHiit" />
                                         <label class="form-check-label" for="intHiit">HIIT</label>
                                     </div>
                                     <div class="form-check form-check-inline">
-                                        <input class="form-check-input" type="checkbox" name="interests" value="yoga" id="intYoga" />
+                                        <input class="form-check-input" type="checkbox" name="interests[]" value="yoga" id="intYoga" />
                                         <label class="form-check-label" for="intYoga">Yoga</label>
                                     </div>
                                     <div class="form-check form-check-inline">
-                                        <input class="form-check-input" type="checkbox" name="interests" value="strength" id="intStrength" />
+                                        <input class="form-check-input" type="checkbox" name="interests[]" value="strength" id="intStrength" />
                                         <label class="form-check-label" for="intStrength">Strength</label>
                                     </div>
                                     <div class="form-check form-check-inline">
-                                        <input class="form-check-input" type="checkbox" name="interests" value="zumba" id="intZumba" />
+                                        <input class="form-check-input" type="checkbox" name="interests[]" value="zumba" id="intZumba" />
                                         <label class="form-check-label" for="intZumba">Zumba</label>
                                     </div>
                                     <div class="form-check form-check-inline">
-                                        <input class="form-check-input" type="checkbox" name="interests" value="boxing" id="intBoxing" />
+                                        <input class="form-check-input" type="checkbox" name="interests[]" value="boxing" id="intBoxing" />
                                         <label class="form-check-label" for="intBoxing">Boxing</label>
                                     </div>
                                 </div>
@@ -414,6 +429,7 @@
                                     <label for="regNotes" class="form-label">Health notes or goals (optional)</label>
                                     <textarea class="form-control rounded-3" id="regNotes" name="notes" rows="3" maxlength="300"
                                               placeholder="For example: I want to lose weight, I had a knee injury last year"></textarea>
+                                    <div class="invalid-feedback">300 characters at most.</div>
                                 </div>
                             </div>
                         </fieldset>
@@ -424,7 +440,6 @@
                             <div class="invalid-feedback">You must agree before you register.</div>
                         </div>
 
-                        <input type="hidden" name="form_name" value="registration" />
 
                         <button type="submit" class="btn rounded-pill btn-success btn-lg">Register</button>
                         <button type="reset" class="btn rounded-pill btn-outline-secondary btn-lg">Clear Form</button>
@@ -502,4 +517,3 @@
     <script src="js/plans.js"></script>
 </body>
 </html>
-

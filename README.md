@@ -1,7 +1,8 @@
 # Nashaat Gym Website
 
-COMP3700 Project Part III. A website for the Nashaat gym in Al Ansab, Muscat,
-styled only with Bootstrap 5 and made interactive with our own JavaScript.
+COMP3700 Project (Parts III and IV). A website for the Nashaat gym in Al Ansab, Muscat,
+styled only with Bootstrap 5, made interactive with our own JavaScript, and
+(Part IV) connected to a MySQL database through PHP.
 
 Website: https://soophere.github.io/web-project/
 GitHub: https://github.com/hazza-albadi/web-project
@@ -82,3 +83,38 @@ There is no CSS file: all the styling uses Bootstrap classes.
 ## How to open it
 
 Double click index.html. It opens in any browser, no server needed.
+
+## Part IV: Validation, PHP and MySQL
+
+PHP pages need a PHP server (XAMPP or InfinityFree). GitHub Pages and Netlify
+only show the static HTML pages, so the forms will not work there.
+
+### How to run with XAMPP
+
+1. Start Apache and MySQL in the XAMPP Control Panel.
+2. Copy this folder into `C:\xampp\htdocs\` (for example `htdocs\nashaat`).
+3. Open http://localhost/phpmyadmin -> Import -> choose `database/nashaat.sql`.
+4. Copy `php/config.sample.php` to `php/config.php` (XAMPP: user root, empty password).
+5. Open http://localhost/nashaat/
+   Demo login (My Account): salim.habsi@gmail.com / Nashaat2026
+
+### Part IV files
+
+- database/nashaat.sql - creates the nashaat_gym database: 8 tables with keys, constraints and records
+- php/config.sample.php - database settings (copy to config.php, which is NOT uploaded to GitHub)
+- php/db.php - database connection (mysqli) and small helper functions
+- php/layout.php - the navbar, title band and footer for every PHP page
+- php/Plan.php - the Plan class (attributes, constructor, get/set, methods)
+- plans.php - array of Plan objects from MySQL, printed by showPlansTable()
+- register.php - registration form (plans.html) -> saves a new member
+- booking.php - booking form (classes.html) -> saves a booking, lowers free places
+- feedback.php - questionnaire -> saves feedback, shows average rating
+- contact.php - contact form -> saves the message
+- login.php - My Account login -> member page with bookings and workouts
+- log_workout.php - log workout form (dashboard.html) -> saves a workout
+- calculator.php - calculator form -> price breakdown using prices from MySQL
+- search.php - SEARCH page for classes, plans and exercises (results on the same page)
+- manage.php + js/manage.js - INSERT, UPDATE and DELETE plans and classes
+
+JavaScript validation functions: validateRegistration() in js/plans.js and
+validateFeedback() in js/questionnaire.js.

@@ -23,3 +23,7 @@ config.php
 
 # zips for sending files to teammates (not part of the website)
 _share/
+
+# Course files from the instructor (not our work)
+COMP3700 - Term Project - Part4.pdf
+Week 9 - PHP Basics.pdf

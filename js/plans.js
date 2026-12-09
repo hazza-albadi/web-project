@@ -1,17 +1,25 @@
 /* =====================================================================
-   plans.js  -  Membership plans table (plans.html)
+   plans.js  -  Membership plans page (plans.html)
    ---------------------------------------------------------------------
-   What this file does:
-   1. Defines the object type "Plan" with a constructor function.
-   2. Keeps all our plans in an array called "plans" (the real prices
-      from the Part II table).
-   3. Shows the array in the empty table using TWO functions:
+   Part III (still used):
+   1. The object type "Plan" (constructor function).
+   2. The array "plans" with our 6 real plans.
+   3. Two functions that show the array in the table:
          addPlanRow()  - adds ONE row for ONE plan
-         showPlans()   - clears the table and calls addPlanRow() for
-                         every plan in a list
-   4. Lets the user ADD a new plan (form "Add a Plan").
-   5. Lets the user SEARCH the plans (form "Search Plans").
-   6. Checks that the two passwords in the registration form are the same.
+         showPlans()   - clears the table and calls addPlanRow() for each plan
+
+   Part IV (new):
+   4. The "Search Plans" and "Add a Plan" forms now go to PHP
+      (search.php and manage.php), so they no longer need JavaScript here.
+   5. validateRegistration() checks the REGISTRATION form (our biggest form)
+      BEFORE it is sent to register.php. It uses 4 kinds of checks:
+         a) required fields        - nothing important is empty
+         b) regular expressions    - name, email, phone, password
+         c) length and range       - name length, age 14-90, notes <= 300,
+                                     start date within 3 months
+         d) logical checks         - the two passwords are the same,
+                                     the Student plan is for ages 16-30
+      Each message is shown in red under its own field.
    ===================================================================== */
 
 
@@ -132,119 +140,211 @@ function showPlans(list) {
 }
 
 
-/* ---------- 4. ADD a new plan from the form ---------- */
-function addNewPlan(event) {
-    event.preventDefault();               // do not reload the page
-    var form = event.target;
+/* =====================================================================
+   PART IV: validateRegistration() - checks the registration form
+   ===================================================================== */
 
-    // Bootstrap validation: show red / green fields if something is wrong
-    form.classList.add("was-validated");
-    if (form.checkValidity() == false) {
-        return;                           // stop here, the user must fix the form
+// the patterns (regular expressions) used below
+var regNamePattern  = /^[A-Za-z\u0621-\u064A]{2,}( [A-Za-z\u0621-\u064A]{2,}){1,4}$/;   // 2 to 5 words, English or Arabic letters only
+var regEmailPattern = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/;
+var regPhonePattern = /^[79]\d{7}$/;                     // Omani mobile: 7 or 9, then 7 digits
+var hasLetter = /[A-Za-z]/;                              // the password needs a letter ...
+var hasDigit  = /[0-9]/;                                 // ... and a digit
+
+// show (or remove) the red message of ONE field
+// field   = the input, select, or the box around a group of radio buttons
+// message = "" when the field is correct
+function setFieldError(field, message) {
+    // the message box is the .invalid-feedback inside the same column
+    var box = field.closest("[class*='col-'], .form-check").querySelector(".invalid-feedback");
+    if (message == "") {
+        field.classList.remove("is-invalid");
+        field.classList.add("is-valid");
+    } else {
+        field.classList.remove("is-valid");
+        field.classList.add("is-invalid");
+        if (box != null) {
+            box.textContent = message;
+        }
     }
-
-    // read the values from the form fields
-    var category = document.getElementById("newCategory").value;
-    var name = document.getElementById("newName").value.trim();
-    var months = Number(document.getElementById("newMonths").value);
-    var price = Number(document.getElementById("newPrice").value);
-    var classes = document.getElementById("newClasses").checked;
-    var pt = Number(document.getElementById("newPt").value);
-
-    // create a NEW Plan object and add it to the END of the array
-    var newPlan = new Plan(category, name, months, price, classes, pt);
-    plans.push(newPlan);
-
-    // show the updated array in the table (uses the two functions)
-    showPlans(plans);
-
-    // show a green message, then clear the form
-    showMessage("addMessage", "The plan \"" + name + "\" was added to the table.", "success");
-    form.reset();
-    form.classList.remove("was-validated");
 }
 
-
-/* ---------- 5. SEARCH the plans ---------- */
-function searchPlans(event) {
-    event.preventDefault();
-
-    // Bootstrap validation for the search form too (e.g. letters only, a sensible price)
-    var form = event.target;
-    form.classList.add("was-validated");
-    if (form.checkValidity() == false) {
-        return;                           // show the red message and stop
+// the age in full years from a date of birth like "2003-09-30"
+function ageFrom(dateText) {
+    var birth = new Date(dateText + "T00:00:00");          // midnight in our time zone
+    var today = new Date();
+    var age = today.getFullYear() - birth.getFullYear();
+    // not had the birthday yet this year? then one year less
+    var monthDiff = today.getMonth() - birth.getMonth();
+    if (monthDiff < 0 || (monthDiff == 0 && today.getDate() < birth.getDate())) {
+        age--;
     }
+    return age;
+}
 
-    // what the user typed (small letters, so "YEAR" also finds "Yearly")
-    var text = document.getElementById("searchText").value.trim().toLowerCase();
-    var maxPrice = document.getElementById("searchMaxPrice").value;   // "" when empty
-    var onlyClasses = document.getElementById("searchClasses").checked;
+// THE VALIDATION FUNCTION: returns true when every field is correct
+function validateRegistration() {
+    var errors = 0;                                       // how many fields are wrong
+    var first = null;                                     // the first wrong field (we move the cursor there)
 
-    var results = [];                     // the plans that match will go here
-
-    for (var i = 0; i < plans.length; i++) {
-        var p = plans[i];
-
-        // rule 1: the name or the category contains the text (or no text typed)
-        var textOk = (text == "") ||
-                     p.name.toLowerCase().indexOf(text) >= 0 ||
-                     p.category.toLowerCase().indexOf(text) >= 0;
-
-        // rule 2: the price is not higher than the maximum (or no maximum typed)
-        var priceOk = (maxPrice == "") || (p.price <= Number(maxPrice));
-
-        // rule 3: if the box is ticked, the plan must include group classes
-        var classesOk = (onlyClasses == false) || (p.classes == true);
-
-        // the plan is added only if ALL three rules are true (&& = AND)
-        if (textOk && priceOk && classesOk) {
-            results.push(p);
+    // a small helper: check one field and count the errors
+    function check(field, message) {
+        setFieldError(field, message);
+        if (message != "") {
+            errors++;
+            if (first == null) {
+                first = field;
+            }
         }
     }
 
-    showPlans(results);
+    // ---- 1. full name: required + length + pattern ----
+    var name = document.getElementById("regName");
+    var nameValue = name.value.trim();
+    if (nameValue == "") {
+        check(name, "Please write your full name.");
+    } else if (nameValue.length < 3 || nameValue.length > 80) {
+        check(name, "The name must have 3 to 80 characters.");
+    } else if (regNamePattern.test(nameValue) == false) {
+        check(name, "Write your first and last name, letters only (e.g. Salim Al Habsi).");
+    } else {
+        check(name, "");
+    }
+
+    // ---- 2. email: required + pattern ----
+    var email = document.getElementById("regEmail");
+    if (email.value.trim() == "") {
+        check(email, "Please write your email.");
+    } else if (regEmailPattern.test(email.value.trim()) == false) {
+        check(email, "This email is not correct. Example: salim@gmail.com");
+    } else {
+        check(email, "");
+    }
+
+    // ---- 3. phone: required + pattern ----
+    var phone = document.getElementById("regPhone");
+    var phoneValue = phone.value.replace(/\s/g, "");      // allow spaces like "9123 4567"
+    if (phoneValue == "") {
+        check(phone, "Please write your phone number.");
+    } else if (regPhonePattern.test(phoneValue) == false) {
+        check(phone, "An Omani mobile number: 8 digits starting with 7 or 9.");
+    } else {
+        check(phone, "");
+    }
+
+    // ---- 4. date of birth: required + range (age 14 to 90) ----
+    var dob = document.getElementById("regDob");
+    var age = null;
+    if (dob.value == "") {
+        check(dob, "Please choose your date of birth.");
+    } else {
+        age = ageFrom(dob.value);
+        if (age < 14) {
+            check(dob, "You must be 14 or older to join (you are " + age + ").");
+        } else if (age > 90) {
+            check(dob, "Please check the year of your date of birth.");
+        } else {
+            check(dob, "");
+        }
+    }
+
+    // ---- 5. gender: one radio button must be chosen ----
+    var genderBox = document.getElementById("genderGroup");
+    if (document.querySelector('input[name="gender"]:checked') == null) {
+        check(genderBox, "Please choose your gender.");
+    } else {
+        check(genderBox, "");
+    }
+
+    // ---- 6. password: required + length + must have a letter and a digit ----
+    var pass = document.getElementById("regPass");
+    if (pass.value == "") {
+        check(pass, "Please choose a password.");
+    } else if (pass.value.length < 8) {
+        check(pass, "The password needs at least 8 characters (now " + pass.value.length + ").");
+    } else if (hasLetter.test(pass.value) == false || hasDigit.test(pass.value) == false) {
+        check(pass, "Use letters AND numbers in the password.");
+    } else {
+        check(pass, "");
+    }
+
+    // ---- 7. confirm password: LOGICAL check - the same as the first one ----
+    var pass2 = document.getElementById("regPass2");
+    if (pass2.value == "") {
+        check(pass2, "Please type the password again.");
+    } else if (pass2.value != pass.value) {
+        check(pass2, "The two passwords are not the same.");
+    } else {
+        check(pass2, "");
+    }
+
+    // ---- 8. plan: required + LOGICAL check (Student plan is for ages 16 to 30) ----
+    var plan = document.getElementById("regPlan");
+    if (plan.value == "") {
+        check(plan, "Please choose a plan.");
+    } else if (plan.value == "student" && age != null && (age < 16 || age > 30)) {
+        check(plan, "The Student plan is for students aged 16 to 30. Please choose another plan.");
+    } else {
+        check(plan, "");
+    }
+
+    // ---- 9. start date: required + range (today up to 3 months ahead) ----
+    var start = document.getElementById("regStart");
+    if (start.value == "") {
+        check(start, "Please choose a start date.");
+    } else {
+        var startDate = new Date(start.value + "T00:00:00");
+        var today = new Date();
+        today.setHours(0, 0, 0, 0);
+        var limit = new Date(today);
+        limit.setMonth(limit.getMonth() + 3);
+        if (startDate < today) {
+            check(start, "The start date cannot be in the past.");
+        } else if (startDate > limit) {
+            check(start, "Please choose a date in the next 3 months.");
+        } else {
+            check(start, "");
+        }
+    }
+
+    // ---- 10. notes: optional, but 300 characters at most ----
+    var notes = document.getElementById("regNotes");
+    check(notes, notes.value.length > 300 ? "300 characters at most (now " + notes.value.length + ")." : "");
+
+    // ---- 11. consent: the box must be ticked ----
+    var consent = document.getElementById("regConsent");
+    check(consent, consent.checked ? "" : "You must agree before you register.");
+
+    // ---- the red summary box at the top of the form ----
+    var summary = document.getElementById("regSummary");
+    if (errors > 0) {
+        summary.textContent = "Please fix the " + errors + " field(s) marked in red.";
+        summary.classList.remove("d-none");
+        first.focus();                                    // the cursor goes to the first problem
+        if (first.scrollIntoView) {
+            first.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+        return false;
+    }
+    summary.classList.add("d-none");
+    return true;
 }
 
-// "Show all" button: clear the search and show the full array again
-function clearSearch() {
-    document.getElementById("searchForm").reset();
-    document.getElementById("searchForm").classList.remove("was-validated");
-    showPlans(plans);
-}
 
-
-/* ---------- helper: show a Bootstrap alert message ----------
-   boxId = id of the empty <div> where the message goes
-   type  = "success" (green) or "danger" (red)                      */
+/* ---------- helper: show a Bootstrap alert message ---------- */
 function showMessage(boxId, text, type) {
     var box = document.getElementById(boxId);
     box.className = "alert alert-" + type + " mt-3 mb-0";
     box.textContent = text;
 }
 
-
-/* ---------- 6. Registration form: the two passwords must match ---------- */
-function checkPasswords() {
-    var pass1 = document.getElementById("regPass");
-    var pass2 = document.getElementById("regPass2");
-
-    // setCustomValidity("text") marks the field as WRONG for Bootstrap;
-    // setCustomValidity("") marks it as correct again
-    if (pass2.value != "" && pass1.value != pass2.value) {
-        pass2.setCustomValidity("The passwords are not the same.");
-        return false;
-    } else {
-        pass2.setCustomValidity("");
-        return true;
-    }
-}
-
-// "Check Passwords" button: tell the user the result in a message
+/* ---------- "Check Passwords" button (Part III, kept) ---------- */
 function passwordButton() {
-    if (document.getElementById("regPass").value == "") {
+    var p1 = document.getElementById("regPass").value;
+    var p2 = document.getElementById("regPass2").value;
+    if (p1 == "") {
         showMessage("passMessage", "Please type a password first.", "danger");
-    } else if (checkPasswords() == true && document.getElementById("regPass2").value != "") {
+    } else if (p1 == p2) {
         showMessage("passMessage", "Good, the two passwords are the same.", "success");
     } else {
         showMessage("passMessage", "The two passwords are not the same, or the second one is empty.", "danger");
@@ -252,13 +352,40 @@ function passwordButton() {
 }
 
 
-/* ---------- 7. Start: connect the forms to the functions ---------- */
-document.getElementById("addPlanForm").addEventListener("submit", addNewPlan);
-document.getElementById("searchForm").addEventListener("submit", searchPlans);
-document.getElementById("showAllBtn").addEventListener("click", clearSearch);
-document.getElementById("regPass").addEventListener("input", checkPasswords);
-document.getElementById("regPass2").addEventListener("input", checkPasswords);
+/* ---------- Start: connect the form to the function ---------- */
+var registerForm = document.getElementById("registerForm");
+var triedOnce = false;                                    // true after the first Register click
+
+registerForm.addEventListener("submit", function (event) {
+    triedOnce = true;
+    if (validateRegistration() == false) {
+        event.preventDefault();                           // stop: do not send wrong data to PHP
+    }
+});
+
+// after the first try, check again while the user types, so red turns green
+registerForm.addEventListener("input", function () {
+    if (triedOnce) {
+        validateRegistration();
+    }
+});
+registerForm.addEventListener("change", function () {
+    if (triedOnce) {
+        validateRegistration();
+    }
+});
+
+// Clear button: remove all the colours and messages
+registerForm.addEventListener("reset", function () {
+    triedOnce = false;
+    var marked = registerForm.querySelectorAll(".is-valid, .is-invalid");
+    for (var i = 0; i < marked.length; i++) {
+        marked[i].classList.remove("is-valid", "is-invalid");
+    }
+    document.getElementById("regSummary").classList.add("d-none");
+});
+
 document.getElementById("checkPassBtn").addEventListener("click", passwordButton);
 
-// fill the table for the first time when the page opens
+// fill the table for the first time when the page opens (Part III)
 showPlans(plans);
