@@ -1,8 +1,9 @@
 <!DOCTYPE html>
-<!-- Nashaat Gym - COMP3700 Project Part III
+<!-- Nashaat Gym - COMP3700 Project Part III (updated in Part IV)
      Page: questionnaire.html - Questionnaire (feedback) form with JavaScript validation (js/questionnaire.js)
-     Styling: Bootstrap 5.3 only (no CSS file, no style tags, no inline styles). -->
-<html lang="en">
+     Styling: Bootstrap 5.3 only (no CSS file, no style tags, no inline styles).
+     Part IV: the form is checked by validateFeedback() in js/questionnaire.js, then sent to feedback.php. -->
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -69,6 +70,9 @@
                         <li class="nav-item"><a class="nav-link text-nowrap px-xl-2" href="contact.html"><i class="bi bi-envelope me-2 d-xl-none"></i>Contact</a></li>
                     </ul>
                     <div class="d-flex align-items-center gap-2 ms-xl-3 mt-3 mt-xl-0">
+                        <!-- search the database (search.php, Part IV) -->
+                        <a class="btn btn-sm btn-outline-light rounded-circle" href="search.php" aria-label="Search the database" title="Search">
+                            <i class="bi bi-search"></i></a>
                         <!-- dark / light mode button (js/effects.js) -->
                         <button type="button" id="themeToggle" class="btn btn-sm btn-outline-light rounded-circle"
                                 aria-label="Switch between dark and light mode" title="Dark / light mode">
@@ -134,8 +138,9 @@
                     Some answers need fixing. Look for the red boxes below.
                 </div>
 
-                <!-- novalidate: we check the form with our own JavaScript (js/questionnaire.js) -->
-                <form id="feedbackForm" class="card border-0 shadow-sm rounded-4 overflow-hidden" novalidate="novalidate">
+                <!-- novalidate: we check the form with our own JavaScript (validateFeedback() in js/questionnaire.js).
+                     When every answer is correct, the form is sent to feedback.php, which saves it in MySQL. -->
+                <form id="feedbackForm" class="card border-0 shadow-sm rounded-4 overflow-hidden" novalidate="novalidate" action="feedback.php" method="post">
                     <div class="card-body p-4">
 
                         <!-- ===== Part 1: about you ===== -->
@@ -143,22 +148,22 @@
                         <div class="row g-3 mb-4">
                             <div class="col-md-6">
                                 <label for="fbName" class="form-label">Full name <span class="text-danger">*</span></label>
-                                <input type="text" class="form-control rounded-3" id="fbName" placeholder="e.g. Salim Al Habsi" />
+                                <input type="text" class="form-control rounded-3" id="fbName" name="full_name" maxlength="80" placeholder="e.g. Salim Al Habsi" />
                                 <div class="invalid-feedback" id="nameError"></div>
                             </div>
                             <div class="col-md-6">
                                 <label for="fbEmail" class="form-label">Email <span class="text-danger">*</span></label>
-                                <input type="text" class="form-control rounded-3" id="fbEmail" placeholder="name@example.com" />
+                                <input type="text" class="form-control rounded-3" id="fbEmail" name="email" maxlength="100" placeholder="name@example.com" />
                                 <div class="invalid-feedback" id="emailError"></div>
                             </div>
                             <div class="col-md-6">
                                 <label for="fbPhone" class="form-label">Mobile number <span class="text-danger">*</span></label>
-                                <input type="tel" class="form-control rounded-3" id="fbPhone" placeholder="9xxxxxxx or +9689xxxxxxx" />
+                                <input type="tel" class="form-control rounded-3" id="fbPhone" name="phone" placeholder="9xxxxxxx or +9689xxxxxxx" />
                                 <div class="invalid-feedback" id="phoneError"></div>
                             </div>
                             <div class="col-md-6">
                                 <label for="fbMember" class="form-label">Membership number <span class="text-secondary small">(optional)</span></label>
-                                <input type="text" class="form-control rounded-3 text-uppercase" id="fbMember" placeholder="NSH-1024" />
+                                <input type="text" class="form-control rounded-3 text-uppercase" id="fbMember" name="member_code" placeholder="NSH-1001" />
                                 <div class="invalid-feedback" id="memberError"></div>
                             </div>
                         </div>
@@ -168,16 +173,16 @@
                         <div class="row g-3 mb-4">
                             <div class="col-md-6">
                                 <label for="fbDate" class="form-label">Date of your last visit <span class="text-danger">*</span></label>
-                                <input type="date" class="form-control rounded-3" id="fbDate" min="2024-01-01" />
+                                <input type="date" class="form-control rounded-3" id="fbDate" name="visit_date" min="2024-01-01" />
                                 <div class="invalid-feedback" id="dateError"></div>
                             </div>
                             <div class="col-md-6">
                                 <label for="fbVisits" class="form-label">How often do you train with us?</label>
-                                <select class="form-select rounded-3" id="fbVisits">
-                                    <option>First visit</option>
-                                    <option>Once a week</option>
-                                    <option selected="selected">2 &ndash; 3 times a week</option>
-                                    <option>4 or more times a week</option>
+                                <select class="form-select rounded-3" id="fbVisits" name="visits">
+                                    <option value="First visit">First visit</option>
+                                    <option value="Once a week">Once a week</option>
+                                    <option value="2 - 3 times a week" selected="selected">2 &ndash; 3 times a week</option>
+                                    <option value="4 or more times a week">4 or more times a week</option>
                                 </select>
                             </div>
 
@@ -204,37 +209,37 @@
                                 <div class="row g-1" id="likedGroup">
                                 <div class="col-6 col-md-4">
                                     <div class="form-check">
-                                        <input class="form-check-input" type="checkbox" name="liked" value="Trainers" id="likeTrainers" />
+                                        <input class="form-check-input" type="checkbox" name="liked[]" value="Trainers" id="likeTrainers" />
                                         <label class="form-check-label" for="likeTrainers">Trainers</label>
                                     </div>
                                 </div>
                                 <div class="col-6 col-md-4">
                                     <div class="form-check">
-                                        <input class="form-check-input" type="checkbox" name="liked" value="Classes" id="likeClasses" />
+                                        <input class="form-check-input" type="checkbox" name="liked[]" value="Classes" id="likeClasses" />
                                         <label class="form-check-label" for="likeClasses">Classes</label>
                                     </div>
                                 </div>
                                 <div class="col-6 col-md-4">
                                     <div class="form-check">
-                                        <input class="form-check-input" type="checkbox" name="liked" value="Equipment" id="likeEquipment" />
+                                        <input class="form-check-input" type="checkbox" name="liked[]" value="Equipment" id="likeEquipment" />
                                         <label class="form-check-label" for="likeEquipment">Equipment</label>
                                     </div>
                                 </div>
                                 <div class="col-6 col-md-4">
                                     <div class="form-check">
-                                        <input class="form-check-input" type="checkbox" name="liked" value="Cleanliness" id="likeClean" />
+                                        <input class="form-check-input" type="checkbox" name="liked[]" value="Cleanliness" id="likeClean" />
                                         <label class="form-check-label" for="likeClean">Cleanliness</label>
                                     </div>
                                 </div>
                                 <div class="col-6 col-md-4">
                                     <div class="form-check">
-                                        <input class="form-check-input" type="checkbox" name="liked" value="Prices" id="likePrices" />
+                                        <input class="form-check-input" type="checkbox" name="liked[]" value="Prices" id="likePrices" />
                                         <label class="form-check-label" for="likePrices">Prices</label>
                                     </div>
                                 </div>
                                 <div class="col-6 col-md-4">
                                     <div class="form-check">
-                                        <input class="form-check-input" type="checkbox" name="liked" value="Website" id="likeWebsite" />
+                                        <input class="form-check-input" type="checkbox" name="liked[]" value="Website" id="likeWebsite" />
                                         <label class="form-check-label" for="likeWebsite">Website</label>
                                     </div>
                                 </div>
@@ -247,7 +252,7 @@
                                     How likely are you to recommend us to a friend?
                                     <span class="badge text-bg-success" id="recommendValue">8</span>
                                 </label>
-                                <input type="range" class="form-range" id="fbRecommend" min="0" max="10" value="8" />
+                                <input type="range" class="form-range" id="fbRecommend" name="recommend" min="0" max="10" value="8" />
                                 <div class="d-flex justify-content-between small text-secondary">
                                     <span>0 = not at all</span><span>10 = for sure</span>
                                 </div>
@@ -258,14 +263,14 @@
                         <h2 class="h6 fw-bold text-uppercase text-body-secondary border-bottom pb-2 mb-3">3. Your comment</h2>
                         <div class="mb-4">
                             <label for="fbComment" class="form-label">What can we do better? <span class="text-danger">*</span></label>
-                            <textarea class="form-control rounded-3" id="fbComment" rows="4" maxlength="500"
+                            <textarea class="form-control rounded-3" id="fbComment" name="comment" rows="4" maxlength="500"
                                       placeholder="At least 15 characters, no web links please"></textarea>
                             <div class="invalid-feedback" id="commentError"></div>
                             <div class="form-text text-end" id="charCount">0 / 500</div>
                         </div>
 
                         <div class="form-check form-switch mb-4">
-                            <input class="form-check-input" type="checkbox" role="switch" id="fbContact" checked="checked" />
+                            <input class="form-check-input" type="checkbox" role="switch" id="fbContact" name="may_contact" value="yes" checked="checked" />
                             <label class="form-check-label" for="fbContact">You can contact me about my feedback</label>
                         </div>
 
@@ -279,30 +284,6 @@
             </div>
         </div>
 
-        <!-- ===== Bootstrap MODAL: the thank-you pop-up (opened by JavaScript) ===== -->
-        <div class="modal fade" id="thanksModal" tabindex="-1" aria-labelledby="thanksTitle" aria-hidden="true">
-            <div class="modal-dialog modal-dialog-centered">
-                <div class="modal-content">
-                    <div class="modal-header bg-success text-white border-bottom border-warning border-3">
-                        <h2 class="modal-title h5" id="thanksTitle">Thank you, <span id="modalName"></span>!</h2>
-                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-                    </div>
-                    <div class="modal-body">
-                        <p class="fs-3 text-warning mb-1" id="modalStars"></p>
-                        <p class="fw-semibold" id="modalReply"></p>
-                        <ul class="list-group list-group-flush small">
-                            <li class="list-group-item px-0"><strong>You train:</strong> <span id="modalVisits"></span></li>
-                            <li class="list-group-item px-0"><strong>You liked:</strong> <span id="modalLiked"></span></li>
-                            <li class="list-group-item px-0"><strong>Recommend us:</strong> <span id="modalRecommend"></span></li>
-                        </ul>
-                    </div>
-                    <div class="modal-footer">
-                        <a href="index.html" class="btn rounded-pill btn-outline-success">Back to Home</a>
-                        <button type="button" class="btn rounded-pill btn-success" data-bs-dismiss="modal">Close</button>
-                    </div>
-                </div>
-            </div>
-        </div>
     </main>
 
     <!-- ===== FOOTER (same on all pages) ===== -->

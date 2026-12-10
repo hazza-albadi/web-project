@@ -112,7 +112,6 @@ only show the static HTML pages, so the forms will not work there.
 - contact.php - contact form -> saves the message
 - login.php - My Account login -> member page with bookings and workouts
 - log_workout.php - log workout form (dashboard.html) -> saves a workout
-- calculator.php - calculator form -> price breakdown using prices from MySQL
 - search.php - SEARCH page for classes, plans and exercises (results on the same page)
 - manage.php + js/manage.js - INSERT, UPDATE and DELETE plans and classes
 

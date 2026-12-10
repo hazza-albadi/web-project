@@ -16,3 +16,7 @@ define("DB_HOST", "localhost");     // the computer that runs MySQL
 define("DB_USER", "root");          // MySQL user name
 define("DB_PASS", "");              // MySQL password ("" in XAMPP)
 define("DB_NAME", "nashaat_gym");   // the database made by database/nashaat.sql
+
+// The port is optional: write it only when MySQL does not use 3306.
+// The COMP3700 lab MariaDB runs on 3307, so on the lab PCs add:
+// define("DB_PORT", 3307);

@@ -24,8 +24,10 @@ date_default_timezone_set("Asia/Muscat");
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 
 // 4. open the connection
+//    DB_PORT is optional: the lab MariaDB runs on 3307 and a normal XAMPP on 3306
 try {
-    $db = new mysqli(DB_HOST, DB_USER, DB_PASS, DB_NAME);
+    $port = defined("DB_PORT") ? DB_PORT : 3306;
+    $db = new mysqli(DB_HOST, DB_USER, DB_PASS, DB_NAME, $port);
     $db->set_charset("utf8mb4");            // Arabic names are saved correctly
 } catch (mysqli_sql_exception $error) {
     // we do not show the real error to visitors (it can contain the password)

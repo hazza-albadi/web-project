@@ -1,8 +1,9 @@
 <!DOCTYPE html>
-<!-- Nashaat Gym - COMP3700 Project Part III
+<!-- Nashaat Gym - COMP3700 Project Part III (updated in Part IV)
      Page: contact.html - contact details, map and a contact form that sends to our email
-     Styling: Bootstrap 5.3 only (no CSS file, no style tags, no inline styles). -->
-<html lang="en">
+     Styling: Bootstrap 5.3 only (no CSS file, no style tags, no inline styles).
+     Part IV: the contact form is sent to contact.php, which saves the message in MySQL. -->
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -69,6 +70,9 @@
                         <li class="nav-item"><a class="nav-link active fw-semibold text-warning text-nowrap px-xl-2" aria-current="page" href="contact.html"><i class="bi bi-envelope me-2 d-xl-none"></i>Contact</a></li>
                     </ul>
                     <div class="d-flex align-items-center gap-2 ms-xl-3 mt-3 mt-xl-0">
+                        <!-- search the database (search.php, Part IV) -->
+                        <a class="btn btn-sm btn-outline-light rounded-circle" href="search.php" aria-label="Search the database" title="Search">
+                            <i class="bi bi-search"></i></a>
                         <!-- dark / light mode button (js/effects.js) -->
                         <button type="button" id="themeToggle" class="btn btn-sm btn-outline-light rounded-circle"
                                 aria-label="Switch between dark and light mode" title="Dark / light mode">
@@ -169,23 +173,24 @@
             </div>
         </div>
 
-        <!-- ===== CONTACT FORM: sends the message to our email (mailto) =====
-             enctype="text/plain" makes the email easy to read -->
+        <!-- ===== CONTACT FORM =====
+             Part IV: contact.php saves the message in the "messages" table of MySQL
+             (in Part II this form used mailto: and opened the visitor's email program) -->
         <div class="row justify-content-center">
             <div class="col-lg-9">
                 <form class="card border-0 shadow-sm rounded-4 overflow-hidden needs-validation" novalidate="novalidate"
-                      action="mailto:info@nashaat.om" method="post" enctype="text/plain">
+                      action="contact.php" method="post">
                     <div class="card-header bg-success text-white py-3 border-0"><h2 class="h4 mb-0"><i class="bi bi-send me-2"></i>Send Us a Message</h2></div>
                     <div class="card-body">
                         <div class="row g-3">
                             <div class="col-md-6">
                                 <label for="cName" class="form-label">Full name</label>
-                                <input type="text" class="form-control rounded-3" id="cName" name="full_name" required="required" minlength="3" maxlength="60" />
-                                <div class="invalid-feedback">Please write your name.</div>
+                                <input type="text" class="form-control rounded-3" id="cName" name="full_name" required="required" minlength="3" maxlength="60" pattern="[A-Za-z\u0621-\u064A ]{3,60}" />
+                                <div class="invalid-feedback">Please write your name (letters and spaces only).</div>
                             </div>
                             <div class="col-md-6">
                                 <label for="cEmail" class="form-label">Email</label>
-                                <input type="email" class="form-control rounded-3" id="cEmail" name="email" required="required" />
+                                <input type="email" class="form-control rounded-3" id="cEmail" name="email" required="required" maxlength="100" pattern="[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]+)*\.[A-Za-z]{2,}" />
                                 <div class="invalid-feedback">Please write a correct email.</div>
                             </div>
                             <div class="col-md-6">
@@ -223,7 +228,7 @@
                             </div>
                             <div class="col-12">
                                 <label for="cMessage" class="form-label">Message</label>
-                                <textarea class="form-control rounded-3" id="cMessage" name="message" rows="5" required="required" minlength="10"></textarea>
+                                <textarea class="form-control rounded-3" id="cMessage" name="message" rows="5" required="required" minlength="10" maxlength="1000"></textarea>
                                 <div class="invalid-feedback">Please write your message (at least 10 characters).</div>
                             </div>
                             <div class="col-12">
@@ -234,10 +239,9 @@
                                 </div>
                             </div>
                         </div>
-                        <input type="hidden" name="form_name" value="contact_us" />
                         <button class="btn rounded-pill btn-success mt-3" type="submit">Send Message</button>
                         <button class="btn rounded-pill btn-outline-secondary mt-3" type="reset">Clear</button>
-                        <p class="small text-secondary mt-3 mb-0">This opens your email program. Prefer to talk in person?
+                        <p class="small text-secondary mt-3 mb-0">We reply within one working day. Prefer to talk in person?
                         Visit reception during opening hours.</p>
                     </div>
                 </form>

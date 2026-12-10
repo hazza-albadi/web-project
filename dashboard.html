@@ -69,6 +69,9 @@
                         <li class="nav-item"><a class="nav-link text-nowrap px-xl-2" href="contact.html"><i class="bi bi-envelope me-2 d-xl-none"></i>Contact</a></li>
                     </ul>
                     <div class="d-flex align-items-center gap-2 ms-xl-3 mt-3 mt-xl-0">
+                    <!-- search the database (search.php, Part IV) -->
+                            <a class="btn btn-sm btn-outline-light rounded-circle" href="search.php" aria-label="Search the database" title="Search">
+                                <i class="bi bi-search"></i></a>
                         <!-- dark / light mode button (js/effects.js) -->
                         <button type="button" id="themeToggle" class="btn btn-sm btn-outline-light rounded-circle"
                                 aria-label="Switch between dark and light mode" title="Dark / light mode">
@@ -129,7 +132,7 @@
         <div class="row g-4 mb-5">
             <!-- ===== LOGIN FORM ===== -->
             <div class="col-lg-4">
-                <form class="card border-0 shadow-sm rounded-4 overflow-hidden needs-validation" novalidate="novalidate" action="https://httpbin.org/get" method="get">
+                <form class="card border-0 shadow-sm rounded-4 overflow-hidden needs-validation" novalidate="novalidate" action="login.php" method="post">
                     <div class="card-header bg-success text-white py-3 border-0 fw-semibold"><i class="bi bi-box-arrow-in-right me-2"></i>Member Login</div>
                     <div class="card-body">
                         <div class="mb-3">
@@ -216,7 +219,7 @@
         </div>
 
         <!-- ===== LOG A WORKOUT ===== -->
-        <form class="card border-0 shadow-sm rounded-4 overflow-hidden needs-validation" novalidate="novalidate" action="https://httpbin.org/get" method="get">
+        <form class="card border-0 shadow-sm rounded-4 overflow-hidden needs-validation" id="workout" novalidate="novalidate" action="log_workout.php" method="post">
             <div class="card-header bg-warning py-3 border-0"><h2 class="h4 mb-0"><i class="bi bi-journal-plus me-2"></i>Log a Workout</h2></div>
             <div class="card-body">
                 <div class="row g-3">
@@ -259,23 +262,23 @@
                     <div class="col-md-6">
                         <span class="form-label d-block">Muscle groups trained</span>
                                 <div class="form-check form-check-inline">
-                                    <input class="form-check-input" type="checkbox" name="muscles" value="legs" id="mlegs" />
+                                    <input class="form-check-input" type="checkbox" name="muscles[]" value="legs" id="mlegs" />
                                     <label class="form-check-label" for="mlegs">Legs</label>
                                 </div>
                                 <div class="form-check form-check-inline">
-                                    <input class="form-check-input" type="checkbox" name="muscles" value="chest" id="mchest" />
+                                    <input class="form-check-input" type="checkbox" name="muscles[]" value="chest" id="mchest" />
                                     <label class="form-check-label" for="mchest">Chest</label>
                                 </div>
                                 <div class="form-check form-check-inline">
-                                    <input class="form-check-input" type="checkbox" name="muscles" value="back" id="mback" />
+                                    <input class="form-check-input" type="checkbox" name="muscles[]" value="back" id="mback" />
                                     <label class="form-check-label" for="mback">Back</label>
                                 </div>
                                 <div class="form-check form-check-inline">
-                                    <input class="form-check-input" type="checkbox" name="muscles" value="core" id="mcore" />
+                                    <input class="form-check-input" type="checkbox" name="muscles[]" value="core" id="mcore" />
                                     <label class="form-check-label" for="mcore">Core</label>
                                 </div>
                                 <div class="form-check form-check-inline">
-                                    <input class="form-check-input" type="checkbox" name="muscles" value="arms" id="marms" />
+                                    <input class="form-check-input" type="checkbox" name="muscles[]" value="arms" id="marms" />
                                     <label class="form-check-label" for="marms">Arms</label>
                                 </div>
                     </div>
@@ -293,7 +296,7 @@
                         <textarea class="form-control rounded-3" id="wNotes" name="notes" rows="2"></textarea>
                     </div>
                 </div>
-                <input type="hidden" name="member_id" value="NSH-1024" />
+                <input type="hidden" name="member_id" value="NSH-1001" />
                 <input type="hidden" name="form_name" value="workout_log" />
                 <div class="d-flex flex-wrap gap-2 mt-3">
                     <button class="btn rounded-pill btn-success" type="submit">Save Workout</button>
