@@ -1,108 +1,91 @@
 <?php
 /* =====================================================================
-   booking.php  -  receives the BOOKING form (classes.html)
+   booking.php  -  receives the CLASS BOOKING form (classes.html)
    ---------------------------------------------------------------------
-   1. Read the class booking form of Part III.
-   2. Check it again in PHP: the member must exist, the class must be in
-      the timetable, the date must be a real date in the next 30 days and
-      the class must really run on that day of the week.
-   3. INSERT the booking, then lower places_left in gym_classes by one.
-   4. Show the booking and every booking of that member in a table.
+   Checks: the member exists, the class exists and is not full, and the
+   chosen date is in the future AND on the same weekday as the class.
+   Then two SQL statements run together (a "transaction"):
+     INSERT INTO bookings ...                       (save the booking)
+     UPDATE gym_classes SET places_left = places_left - 1   (one place less)
+   Finally all the bookings of this member are shown in a table (SELECT + JOIN).
    ===================================================================== */
 require "php/db.php";
 require "php/layout.php";
 
-page_top("Booking", "Booking Confirmed", "Your place in the class is saved in our database.", "classes.html", "calendar-check");
+page_top("Class Booking", "Your Class Booking", "We checked the class and saved your place.", "classes.html", "calendar-check");
 
-// someone opened booking.php directly, without sending the form
 if ($_SERVER["REQUEST_METHOD"] != "POST") {
-    alert_box("info", 'Please use the <a class="alert-link" href="classes.html#booking">booking form</a> first.');
+    alert_box("info", 'Please use the <a class="alert-link" href="classes.html">booking form</a> first.');
     page_bottom();
     exit;
 }
 
 // ---------- 1. read the form ----------
-$memberCode = strtoupper(str_replace(" ", "", post("member_id")));
+$memberCode = strtoupper(post("member_id"));
 $fullName   = post("full_name");
-$className  = post("class_name");
+$classId    = post_int("class_id");
 $classDate  = post("class_date");
-$reminders  = post_list("reminder");
+$reminders  = array_values(array_intersect(post_list("reminder"), ["sms", "email"]));
 $notes      = post("notes");
 
-// ---------- 2. check everything ----------
+// ---------- 2. check ----------
 $errors = [];
+$member = null;
+$class  = null;
 
-// the membership number must belong to a real member (SELECT)
-$member = false;
 if (!preg_match("/^NSH-[0-9]{4}$/", $memberCode)) {
     $errors[] = "The membership number looks like NSH-1001.";
 } else {
-    $q = $db->prepare("SELECT member_code, full_name FROM members WHERE member_code = ?");
+    // SELECT: is this a real member?
+    $q = $db->prepare("SELECT member_code, full_name, gender FROM members WHERE member_code = ?");
     $q->bind_param("s", $memberCode);
     $q->execute();
     $member = $q->get_result()->fetch_assoc();
-    if (!$member) {
-        $errors[] = "We cannot find a member with the number " . $memberCode . ".";
+    if ($member == null) {
+        $errors[] = "We cannot find the membership number $memberCode. Please register first.";
     }
 }
 
-// the class must be in the timetable (SELECT)
-$class = false;
-if ($className == "") {
-    $errors[] = "Please choose a class.";
-} else {
-    $q = $db->prepare("SELECT class_id, name, trainer, day, start_time, places_left
-                       FROM gym_classes WHERE name = ? ORDER BY class_id LIMIT 1");
-    $q->bind_param("s", $className);
-    $q->execute();
-    $class = $q->get_result()->fetch_assoc();
-    if (!$class) {
-        $errors[] = "The class " . $className . " is not in our timetable.";
-    } elseif ($class["places_left"] == 0) {
-        $errors[] = "Sorry, " . $class["name"] . " is full. Please choose another class or another day.";
-    }
-}
-
-// the date: a real date, not in the past, and not more than 30 days ahead
-$date = to_date($classDate);
-if ($date === false) {
-    $errors[] = "Please choose the date of the class.";
-} else {
-    $today = new DateTime("today");
-    if ($date < $today) {
-        $errors[] = "The class date cannot be in the past.";
-    } elseif ($date > (new DateTime("today"))->modify("+30 days")) {
-        $errors[] = "You can book a class up to 30 days ahead.";
-    }
-}
-
-// logical check: a class only runs on one day of the week
-if ($class && $date) {
-    if ($date->format("l") != $class["day"]) {
-        $next = clone $date;
-        while ($next->format("l") != $class["day"]) {
-            $next->modify("+1 day");
-        }
-        $errors[] = $class["name"] . " is on " . $class["day"] . ", so " . $date->format("j F Y")
-                  . " (" . $date->format("l") . ") is not a class day. The next " . $class["day"]
-                  . " is " . $next->format("j F Y") . ".";
-    }
-}
-
-if (count($reminders) == 0) {
-    $errors[] = "Please choose how we should remind you.";
+if (!preg_match("/^[A-Za-z\x{0621}-\x{064A} ]{3,60}$/u", $fullName)) {
+    $errors[] = "Please write your full name (3 to 60 letters and spaces).";
 }
 if (strlen($notes) > 200) {
-    $errors[] = "The note can have 200 characters at most.";
+    $errors[] = "The notes for the trainer can have 200 characters at most.";
 }
 
-// the same member cannot book the same class twice on the same day
+// SELECT: the chosen class
+$q = $db->prepare("SELECT * FROM gym_classes WHERE class_id = ?");
+$q->bind_param("i", $classId);
+$q->execute();
+$class = $q->get_result()->fetch_assoc();
+if ($class == null) {
+    $errors[] = "Please choose a class from the list.";
+} elseif ($class["places_left"] == 0) {
+    $errors[] = "Sorry, " . $class["name"] . " on " . $class["day"] . " is full.";
+} elseif ($member != null && (($class["who"] == "Women" && $member["gender"] == "male")
+                           || ($class["who"] == "Men" && $member["gender"] == "female"))) {
+    // logical check: men-only and women-only classes
+    $errors[] = $class["name"] . " on " . $class["day"] . " is for " . strtolower($class["who"]) . " only. Please choose another class.";
+}
+
+// the date: today or later, and the same weekday as the class
+$date = to_date($classDate);
+if ($date === false) {
+    $errors[] = "Please choose a date.";
+} elseif ($date < new DateTime("today")) {
+    $errors[] = "The date cannot be in the past.";
+} elseif ($class != null && $date->format("l") != $class["day"]) {
+    // format("l") gives the day name, e.g. "Saturday"
+    $errors[] = $class["name"] . " is on " . $class["day"] . "s, but " . $date->format("j F Y") . " is a " . $date->format("l") . ".";
+}
+
+// the same member cannot book the same class on the same day twice
 if (count($errors) == 0) {
     $q = $db->prepare("SELECT booking_id FROM bookings WHERE member_code = ? AND class_id = ? AND class_date = ?");
-    $q->bind_param("sis", $memberCode, $class["class_id"], $classDate);
+    $q->bind_param("sis", $memberCode, $classId, $classDate);
     $q->execute();
     if ($q->get_result()->num_rows > 0) {
-        $errors[] = "You already have a place in this class on " . $date->format("j F Y") . ".";
+        $errors[] = "You already booked this class on this day.";
     }
 }
 
@@ -112,80 +95,73 @@ if (count($errors) > 0) {
     exit;
 }
 
-// ---------- 3. INSERT the booking and lower the free places ----------
+// ---------- 3. save: INSERT the booking and UPDATE the places (together) ----------
 $reminderText = implode(", ", $reminders);
-$classId = (int) $class["class_id"];
-
 $db->begin_transaction();
-$insert = $db->prepare("INSERT INTO bookings (member_code, class_id, class_date, reminder, notes) VALUES (?, ?, ?, ?, ?)");
-$insert->bind_param("sisss", $memberCode, $classId, $classDate, $reminderText, $notes);
-$insert->execute();
-$bookingId = $db->insert_id;
+try {
+    $insert = $db->prepare("INSERT INTO bookings (member_code, class_id, class_date, reminder, notes) VALUES (?, ?, ?, ?, ?)");
+    $insert->bind_param("sisss", $memberCode, $classId, $classDate, $reminderText, $notes);
+    $insert->execute();
 
-$update = $db->prepare("UPDATE gym_classes SET places_left = places_left - 1 WHERE class_id = ? AND places_left > 0");
-$update->bind_param("i", $classId);
-$update->execute();
-$db->commit();
+    $update = $db->prepare("UPDATE gym_classes SET places_left = places_left - 1 WHERE class_id = ? AND places_left > 0");
+    $update->bind_param("i", $classId);
+    $update->execute();
+    if ($update->affected_rows == 0) {
+        // someone took the last place a moment ago: undo the booking
+        throw new mysqli_sql_exception("The class became full.");
+    }
 
-// the free places after this booking (SELECT)
-$q = $db->prepare("SELECT places_left FROM gym_classes WHERE class_id = ?");
-$q->bind_param("i", $classId);
+    $db->commit();                       // both statements are saved
+} catch (mysqli_sql_exception $error) {
+    $db->rollback();                     // something failed: save nothing
+    error_box(["The booking could not be saved. Please try again."]);
+    page_bottom();
+    exit;
+}
+
+// ---------- 4. show all bookings of this member (SELECT + JOIN) ----------
+$q = $db->prepare(
+    "SELECT b.class_date, c.day, c.start_time, c.name, c.trainer, c.who, c.places_left, b.reminder
+     FROM bookings b JOIN gym_classes c ON c.class_id = b.class_id
+     WHERE b.member_code = ?
+     ORDER BY b.class_date");
+$q->bind_param("s", $memberCode);
 $q->execute();
-$placesLeft = $q->get_result()->fetch_assoc()["places_left"];
+$rows = $q->get_result();
 ?>
         <div class="alert alert-success border-0 shadow-sm rounded-4 d-flex gap-3 align-items-center">
-            <i class="bi bi-calendar-check-fill fs-2"></i>
+            <i class="bi bi-check-circle-fill fs-2"></i>
             <div>
-                <strong class="fs-5">Booking #<?php echo e($bookingId); ?> is saved, <?php echo e(explode(" ", $member["full_name"])[0]); ?>.</strong><br />
-                <strong><?php echo e($class["name"]); ?></strong> with <?php echo e($class["trainer"]); ?> on
-                <strong><?php echo e($date->format("l j F Y")); ?></strong> at
-                <?php echo e(substr($class["start_time"], 0, 5)); ?>. We will remind you by <?php echo e($reminderText); ?>.
-                <?php echo e($placesLeft); ?> place(s) are left in this class.
+                <strong class="fs-5">Booked! See you on <?php echo e($date->format("l j F")); ?>
+                at <?php echo e(date("g:i A", strtotime($class["start_time"]))); ?>.</strong><br />
+                <?php echo e($class["name"]); ?> with Coach <?php echo e($class["trainer"]); ?>.
+                Places left in this class now: <strong><?php echo e($class["places_left"] - 1); ?> / <?php echo e($class["max_places"]); ?></strong>
             </div>
         </div>
 
+        <h2 class="h3 fw-bold border-start border-warning border-4 ps-3 mb-3">All bookings of <?php echo e($member["full_name"]); ?></h2>
         <div class="table-responsive bg-body rounded-4 shadow-sm p-2 mb-4">
-            <table class="table table-striped align-middle mb-0 caption-top">
-                <caption class="px-2">The booking we saved</caption>
-                <thead class="table-success"><tr><th>Membership</th><th>Name</th><th>Class</th><th>Day</th><th>Time</th><th>Date</th><th>Reminder</th></tr></thead>
+            <table class="table table-striped table-hover align-middle text-center mb-0">
+                <thead class="table-success">
+                    <tr><th>Date</th><th>Day</th><th>Time</th><th>Class</th><th>Trainer</th><th>Who</th><th>Reminder</th></tr>
+                </thead>
                 <tbody>
+<?php while ($row = $rows->fetch_assoc()) { ?>
                     <tr>
-                        <td class="fw-semibold"><?php echo e($member["member_code"]); ?></td>
-                        <td><?php echo e($member["full_name"]); ?></td>
-                        <td><?php echo e($class["name"]); ?></td>
-                        <td><?php echo e($class["day"]); ?></td>
-                        <td><?php echo e(substr($class["start_time"], 0, 5)); ?></td>
-                        <td><?php echo e($date->format("j M Y")); ?></td>
-                        <td><?php echo e($reminderText); ?></td>
+                        <td><?php echo e(date("j M Y", strtotime($row["class_date"]))); ?></td>
+                        <td><?php echo e($row["day"]); ?></td>
+                        <td><?php echo e(date("g:i A", strtotime($row["start_time"]))); ?></td>
+                        <td class="fw-semibold"><?php echo e($row["name"]); ?></td>
+                        <td><?php echo e($row["trainer"]); ?></td>
+                        <td><?php echo e($row["who"]); ?></td>
+                        <td><?php echo $row["reminder"] == "" ? "&ndash;" : e($row["reminder"]); ?></td>
                     </tr>
+<?php } ?>
                 </tbody>
             </table>
         </div>
-<?php
-// ---------- 4. the other bookings of this member ----------
-$q = $db->prepare("SELECT b.class_date, c.name, c.day, c.start_time, c.trainer
-                   FROM bookings b JOIN gym_classes c ON c.class_id = b.class_id
-                   WHERE b.member_code = ? ORDER BY b.class_date");
-$q->bind_param("s", $memberCode);
-$q->execute();
-$result = $q->get_result();
-?>
-        <h2 class="h4 fw-bold border-start border-warning border-4 ps-3 mb-3">All your bookings</h2>
-        <div class="table-responsive bg-body rounded-4 shadow-sm p-2 mb-4">
-            <table class="table table-striped align-middle mb-0">
-                <thead class="table-success"><tr><th>Date</th><th>Class</th><th>Day</th><th>Time</th><th>Trainer</th></tr></thead>
-                <tbody>
-<?php
-while ($row = $result->fetch_assoc()) {
-    echo "                    <tr><td>" . e(date("j M Y", strtotime($row["class_date"]))) . "</td><td>" . e($row["name"])
-       . "</td><td>" . e($row["day"]) . "</td><td>" . e(substr($row["start_time"], 0, 5)) . "</td><td>"
-       . e($row["trainer"]) . "</td></tr>\n";
-}
-?>
-                </tbody>
-            </table>
-        </div>
-        <a class="btn btn-success rounded-pill" href="dashboard.html"><i class="bi bi-person-circle me-1"></i>My Account</a>
-        <a class="btn btn-outline-secondary rounded-pill" href="classes.html"><i class="bi bi-calendar-week me-1"></i>Back to Classes</a>
+        <p class="small text-body-secondary">Cannot come? Please cancel at reception so another member can take your place.</p>
+        <a class="btn btn-success rounded-pill" href="classes.html"><i class="bi bi-arrow-left me-1"></i>Back to the timetable</a>
+        <a class="btn btn-outline-success rounded-pill" href="search.php?type=classes&amp;only_free=1"><i class="bi bi-search me-1"></i>Find another class</a>
 <?php
 page_bottom();

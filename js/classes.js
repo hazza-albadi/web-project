@@ -9,9 +9,9 @@
          addClassRow()  - adds ONE row for ONE class
          showClasses()  - clears the table and calls addClassRow() for
                           every class in a list
-   4. Lets the user ADD a new class (form "Add a Class").
-   5. Lets the user SEARCH the timetable (form "Search the Timetable").
-   6. Fills the drop-down menu of the booking form from the array.
+   4. (Part IV) ADD and SEARCH are now done by PHP: manage.php and search.php.
+   5. Fills the drop-down menu of the booking form from the array
+      (the value of each option is the class_id used by booking.php).
    ===================================================================== */
 
 
@@ -123,95 +123,10 @@ function showClasses(list) {
 }
 
 
-/* ---------- 4. ADD a new class from the form ---------- */
-function addNewClass(event) {
-    event.preventDefault();
-    var form = event.target;
-
-    form.classList.add("was-validated");          // Bootstrap colours
-    if (form.checkValidity() == false) {
-        return;
-    }
-
-    // the time field gives "18:30"; we change it to "6:30 PM" like the other rows
-    var time24 = document.getElementById("addTime").value;
-    var parts = time24.split(":");                // ["18", "30"]
-    var hour = Number(parts[0]);
-    var minutes = parts[1];
-    var ampm = "AM";
-    if (hour >= 12) {
-        ampm = "PM";
-    }
-    if (hour > 12) {
-        hour = hour - 12;
-    }
-    if (hour == 0) {
-        hour = 12;
-    }
-    var time12 = hour + ":" + minutes + " " + ampm;
-
-    // the checked radio button for "who can join"
-    var who = document.querySelector('input[name="addWho"]:checked').value;
-
-    var newClass = new GymClass(
-        document.getElementById("addDay").value,
-        time12,
-        document.getElementById("addName").value.trim(),
-        document.getElementById("addTrainer").value,
-        document.getElementById("addLevel").value,
-        who,
-        Number(document.getElementById("addPlaces").value)
-    );
-
-    classes.push(newClass);                       // add to the end of the array
-    showClasses(classes);                         // show the updated table
-    fillBookingMenu();                            // the new class can be booked too
-
-    showMessage("addMessage", "\"" + newClass.name + "\" on " + newClass.day +
-                " was added to the timetable.", "success");
-    form.reset();
-    form.classList.remove("was-validated");
-}
-
-
-/* ---------- 5. SEARCH the timetable ---------- */
-function searchClasses(event) {
-    event.preventDefault();
-
-    // Bootstrap validation for the search form too (e.g. letters only, a sensible price)
-    var form = event.target;
-    form.classList.add("was-validated");
-    if (form.checkValidity() == false) {
-        return;                           // show the red message and stop
-    }
-
-    var day = document.getElementById("searchDay").value;               // "" = any day
-    var text = document.getElementById("searchText").value.trim().toLowerCase();
-    var onlyFree = document.getElementById("searchFree").checked;
-
-    var results = [];
-    for (var i = 0; i < classes.length; i++) {
-        var c = classes[i];
-
-        var dayOk = (day == "") || (c.day == day);
-        // the text can be part of the class name OR the trainer name (|| = OR)
-        var textOk = (text == "") ||
-                     c.name.toLowerCase().indexOf(text) >= 0 ||
-                     c.trainer.toLowerCase().indexOf(text) >= 0;
-        var freeOk = (onlyFree == false) || (c.isFull() == false);
-
-        if (dayOk && textOk && freeOk) {
-            results.push(c);
-        }
-    }
-    showClasses(results);
-}
-
-function clearSearch() {
-    document.getElementById("searchForm").reset();
-    document.getElementById("searchForm").classList.remove("was-validated");
-    showClasses(classes);
-}
+/* ---------- 4 + 5. ADD and SEARCH (Part IV) ----------
+   The "Add a Class" form now goes to manage.php and the "Search the
+   Timetable" form goes to search.php, so the server reads and changes the
+   gym_classes table in MySQL. The old JavaScript versions were removed. */
 
 
 /* ---------- 6. fill the drop-down menu of the booking form ----------
@@ -223,7 +138,9 @@ function fillBookingMenu() {
     for (var i = 0; i < classes.length; i++) {
         if (classes[i].isFull() == false) {
             var option = document.createElement("option");
-            option.value = classes[i].day + " " + classes[i].time + " - " + classes[i].name;
+            // Part IV: the value is the class_id in the database. Our array has the
+            // classes in the same order as the gym_classes table, so the id is i + 1.
+            option.value = i + 1;
             option.textContent = classes[i].day + " " + classes[i].time + " - " +
                                  classes[i].name + " (" + classes[i].who + ")";
             menu.appendChild(option);
@@ -232,18 +149,6 @@ function fillBookingMenu() {
 }
 
 
-/* ---------- helper: show a Bootstrap alert ---------- */
-function showMessage(boxId, text, type) {
-    var box = document.getElementById(boxId);
-    box.className = "alert alert-" + type + " mt-3 mb-0";
-    box.textContent = text;
-}
-
-
 /* ---------- 7. Start ---------- */
-document.getElementById("addClassForm").addEventListener("submit", addNewClass);
-document.getElementById("searchForm").addEventListener("submit", searchClasses);
-document.getElementById("showAllBtn").addEventListener("click", clearSearch);
-
 showClasses(classes);
 fillBookingMenu();

@@ -1,8 +1,9 @@
 <!DOCTYPE html>
-<!-- Nashaat Gym - COMP3700 Project Part III
+<!-- Nashaat Gym - COMP3700 Project Part III (updated in Part IV)
      Page: classes.html - timetable made with JavaScript (js/classes.js), add + search forms, booking form
-     Styling: Bootstrap 5.3 only (no CSS file, no style tags, no inline styles). -->
-<html lang="en">
+     Styling: Bootstrap 5.3 only (no CSS file, no style tags, no inline styles).
+     Part IV: the search form goes to search.php, the add form to manage.php and the booking form to booking.php. -->
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -69,9 +70,9 @@
                         <li class="nav-item"><a class="nav-link text-nowrap px-xl-2" href="contact.html"><i class="bi bi-envelope me-2 d-xl-none"></i>Contact</a></li>
                     </ul>
                     <div class="d-flex align-items-center gap-2 ms-xl-3 mt-3 mt-xl-0">
-                    <!-- search the database (search.php, Part IV) -->
-                            <a class="btn btn-sm btn-outline-light rounded-circle" href="search.php" aria-label="Search the database" title="Search">
-                                <i class="bi bi-search"></i></a>
+                        <!-- search the database (search.php, Part IV) -->
+                        <a class="btn btn-sm btn-outline-light rounded-circle" href="search.php" aria-label="Search the database" title="Search">
+                            <i class="bi bi-search"></i></a>
                         <!-- dark / light mode button (js/effects.js) -->
                         <button type="button" id="themeToggle" class="btn btn-sm btn-outline-light rounded-circle"
                                 aria-label="Switch between dark and light mode" title="Dark / light mode">
@@ -170,6 +171,7 @@
                 </tfoot>
             </table>
         </div>
+        <a class="btn btn-sm btn-outline-success rounded-pill mt-3" href="search.php?type=classes&amp;go=1"><i class="bi bi-database me-1"></i>See the live timetable from our database (PHP)</a>
 
         <!-- ===== SEARCH + ADD forms ===== -->
         <div class="row g-4 my-4">
@@ -177,10 +179,12 @@
                 <div class="card h-100 border-0 shadow-sm rounded-4 border-success">
                     <div class="card-header bg-success text-white py-3 border-0 fw-semibold"><i class="bi bi-search me-2"></i>Search the Timetable</div>
                     <div class="card-body">
-                        <form id="searchForm" class="needs-validation" novalidate="novalidate">
+                        <!-- Part IV: search.php searches the gym_classes table -->
+                        <form id="searchForm" class="needs-validation" novalidate="novalidate" action="search.php" method="get">
+                            <input type="hidden" name="type" value="classes" />
                             <div class="mb-3">
                                 <label for="searchDay" class="form-label">Day</label>
-                                <select class="form-select rounded-3" id="searchDay">
+                                <select class="form-select rounded-3" id="searchDay" name="day">
                                     <option value="">Any day</option>
                                     <option>Saturday</option>
                                     <option>Sunday</option>
@@ -192,15 +196,15 @@
                             </div>
                             <div class="mb-3">
                                 <label for="searchText" class="form-label">Class or trainer name</label>
-                                <input type="text" class="form-control rounded-3" id="searchText" placeholder="e.g. yoga, Ahmed" maxlength="30" pattern="[A-Za-z &]*" />
+                                <input type="text" class="form-control rounded-3" id="searchText" name="text" placeholder="e.g. yoga, Ahmed" maxlength="30" pattern="[A-Za-z &amp;]*" />
                                 <div class="invalid-feedback">Letters and spaces only.</div>
                             </div>
                             <div class="form-check form-switch mb-3">
-                                <input class="form-check-input" type="checkbox" role="switch" id="searchFree" />
+                                <input class="form-check-input" type="checkbox" role="switch" id="searchFree" name="only_free" value="1" />
                                 <label class="form-check-label" for="searchFree">Only classes with free places</label>
                             </div>
-                            <button type="submit" class="btn rounded-pill btn-success">Search</button>
-                            <button type="button" class="btn rounded-pill btn-outline-secondary" id="showAllBtn">Show all</button>
+                            <button type="submit" class="btn rounded-pill btn-success" name="go" value="1">Search</button>
+                            <a class="btn rounded-pill btn-outline-secondary" href="search.php?type=classes&amp;go=1">Show all</a>
                         </form>
                     </div>
                 </div>
@@ -208,18 +212,20 @@
 
             <div class="col-lg-7">
                 <div class="card h-100 border-0 shadow-sm rounded-4 border-warning">
-                    <div class="card-header bg-warning py-3 border-0 fw-semibold"><i class="bi bi-plus-circle me-2"></i>Add a Class (staff only)</div>
+                    <div class="card-header text-bg-warning py-3 border-0 fw-semibold"><i class="bi bi-plus-circle me-2"></i>Add a Class (staff only)</div>
                     <div class="card-body">
-                        <form id="addClassForm" class="needs-validation" novalidate="novalidate">
+                        <!-- Part IV: manage.php saves the new class in the database (INSERT) -->
+                        <form id="addClassForm" class="needs-validation" novalidate="novalidate" action="manage.php" method="post">
+                            <input type="hidden" name="action" value="add_class" />
                             <div class="row g-3">
                                 <div class="col-sm-6">
                                     <label for="addName" class="form-label">Class name</label>
-                                    <input type="text" class="form-control rounded-3" id="addName" required="required" minlength="3" maxlength="30" />
+                                    <input type="text" class="form-control rounded-3" id="addName" name="name" required="required" minlength="3" maxlength="30" pattern="[A-Za-z &amp;]{3,30}" />
                                     <div class="invalid-feedback">Write a class name (3 to 30 letters).</div>
                                 </div>
                                 <div class="col-sm-6">
                                     <label for="addTrainer" class="form-label">Trainer</label>
-                                    <select class="form-select rounded-3" id="addTrainer" required="required">
+                                    <select class="form-select rounded-3" id="addTrainer" name="trainer" required="required">
                                         <option value="">Choose...</option>
                                         <option>Ahmed</option>
                                         <option>Maryam</option>
@@ -230,7 +236,7 @@
                                 </div>
                                 <div class="col-sm-4">
                                     <label for="addDay" class="form-label">Day</label>
-                                    <select class="form-select rounded-3" id="addDay" required="required">
+                                    <select class="form-select rounded-3" id="addDay" name="day" required="required">
                                         <option value="">Choose...</option>
                                         <option>Saturday</option>
                                         <option>Sunday</option>
@@ -243,17 +249,17 @@
                                 </div>
                                 <div class="col-sm-4">
                                     <label for="addTime" class="form-label">Start time</label>
-                                    <input type="time" class="form-control rounded-3" id="addTime" required="required" min="06:00" max="22:00" />
+                                    <input type="time" class="form-control rounded-3" id="addTime" name="start_time" required="required" min="06:00" max="22:00" />
                                     <div class="invalid-feedback">Between 6:00 AM and 10:00 PM.</div>
                                 </div>
                                 <div class="col-sm-4">
                                     <label for="addPlaces" class="form-label">Places left</label>
-                                    <input type="number" class="form-control rounded-3" id="addPlaces" required="required" min="0" max="18" value="18" />
+                                    <input type="number" class="form-control rounded-3" id="addPlaces" name="places_left" required="required" min="0" max="18" value="18" />
                                     <div class="invalid-feedback">0 to 18.</div>
                                 </div>
                                 <div class="col-sm-6">
                                     <label for="addLevel" class="form-label">Level</label>
-                                    <select class="form-select rounded-3" id="addLevel">
+                                    <select class="form-select rounded-3" id="addLevel" name="level">
                                         <option>Beginner</option>
                                         <option>Intermediate</option>
                                         <option selected="selected">All levels</option>
@@ -262,23 +268,23 @@
                                 <div class="col-sm-6">
                                     <span class="form-label d-block">Who can join</span>
                                     <div class="form-check form-check-inline">
-                                        <input class="form-check-input" type="radio" name="addWho" id="whoMen" value="Men" />
+                                        <input class="form-check-input" type="radio" name="who" id="whoMen" value="Men" />
                                         <label class="form-check-label" for="whoMen">Men</label>
                                     </div>
                                     <div class="form-check form-check-inline">
-                                        <input class="form-check-input" type="radio" name="addWho" id="whoWomen" value="Women" />
+                                        <input class="form-check-input" type="radio" name="who" id="whoWomen" value="Women" />
                                         <label class="form-check-label" for="whoWomen">Women</label>
                                     </div>
                                     <div class="form-check form-check-inline">
-                                        <input class="form-check-input" type="radio" name="addWho" id="whoMixed" value="Mixed" checked="checked" />
+                                        <input class="form-check-input" type="radio" name="who" id="whoMixed" value="Mixed" checked="checked" />
                                         <label class="form-check-label" for="whoMixed">Mixed</label>
                                     </div>
                                 </div>
                             </div>
-                            <button type="submit" class="btn rounded-pill btn-warning mt-3">Add to timetable</button>
+                            <button type="submit" class="btn rounded-pill btn-warning mt-3">Add to database</button>
                             <button type="reset" class="btn rounded-pill btn-outline-secondary mt-3">Clear</button>
                         </form>
-                        <div id="addMessage"></div>
+                        <p class="small text-body-secondary mt-3 mb-0">Change places or delete classes on the <a class="link-success" href="manage.php#classes">Manage page</a>.</p>
                     </div>
                 </div>
             </div>
@@ -287,7 +293,7 @@
         <div class="alert border-0 shadow-sm rounded-4 alert-warning">Please arrive 5 minutes early. If you cannot come, cancel your
         booking at reception so another member can take your place.</div>
 
-        <!-- ===== BOOKING FORM (the class list is filled by JavaScript, the form goes to booking.php) ===== -->
+        <!-- ===== BOOKING FORM (the class list is filled by JavaScript, booking.php saves it) ===== -->
         <div class="card border-0 shadow-sm rounded-4 overflow-hidden" id="booking">
             <div class="card-header bg-success text-white py-3 border-0"><h2 class="h4 mb-0"><i class="bi bi-calendar-plus me-2"></i>Book a Class</h2></div>
             <div class="card-body">
@@ -295,17 +301,17 @@
                     <div class="row g-3">
                         <div class="col-md-4">
                             <label for="bookId" class="form-label">Membership number</label>
-                            <input type="text" class="form-control rounded-3" id="bookId" name="member_id" required="required" pattern="NSH-[0-9]{4}" placeholder="NSH-1024" />
-                            <div class="invalid-feedback">Format: NSH- and 4 digits, e.g. NSH-1024</div>
+                            <input type="text" class="form-control rounded-3" id="bookId" name="member_id" required="required" pattern="NSH-[0-9]{4}" placeholder="NSH-1001" />
+                            <div class="invalid-feedback">Format: NSH- and 4 digits, e.g. NSH-1001</div>
                         </div>
                         <div class="col-md-8">
                             <label for="bookName" class="form-label">Full name</label>
-                            <input type="text" class="form-control rounded-3" id="bookName" name="full_name" required="required" minlength="3" />
-                            <div class="invalid-feedback">Please write your name.</div>
+                            <input type="text" class="form-control rounded-3" id="bookName" name="full_name" required="required" minlength="3" maxlength="60" pattern="[A-Za-z\u0621-\u064A ]{3,60}" />
+                            <div class="invalid-feedback">Please write your name (letters and spaces only).</div>
                         </div>
                         <div class="col-md-8">
                             <label for="bookClass" class="form-label">Class (full classes are not shown)</label>
-                            <select class="form-select rounded-3" id="bookClass" name="class_name" required="required"></select>
+                            <select class="form-select rounded-3" id="bookClass" name="class_id" required="required"></select>
                             <div class="invalid-feedback">Please choose a class.</div>
                         </div>
                         <div class="col-md-4">
@@ -326,10 +332,9 @@
                         </div>
                         <div class="col-12">
                             <label for="bookNotes" class="form-label">Notes for the trainer (optional)</label>
-                            <textarea class="form-control rounded-3" id="bookNotes" name="notes" rows="2"></textarea>
+                            <textarea class="form-control rounded-3" id="bookNotes" name="notes" rows="2" maxlength="200"></textarea>
                         </div>
                     </div>
-                    <input type="hidden" name="form_name" value="class_booking" />
                     <button type="submit" class="btn rounded-pill btn-success mt-3">Book My Place</button>
                     <button type="reset" class="btn rounded-pill btn-outline-secondary mt-3">Clear</button>
                 </form>
@@ -404,4 +409,3 @@
     <script src="js/classes.js"></script>
 </body>
 </html>
-

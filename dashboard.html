@@ -1,8 +1,9 @@
 <!DOCTYPE html>
-<!-- Nashaat Gym - COMP3700 Project Part III
+<!-- Nashaat Gym - COMP3700 Project Part III (updated in Part IV)
      Page: dashboard.html - login form, member summary, workout history, log workout form and progress pop-up
-     Styling: Bootstrap 5.3 only (no CSS file, no style tags, no inline styles). -->
-<html lang="en">
+     Styling: Bootstrap 5.3 only (no CSS file, no style tags, no inline styles).
+     Part IV: the login form goes to login.php and the log-workout form to log_workout.php. -->
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -69,9 +70,9 @@
                         <li class="nav-item"><a class="nav-link text-nowrap px-xl-2" href="contact.html"><i class="bi bi-envelope me-2 d-xl-none"></i>Contact</a></li>
                     </ul>
                     <div class="d-flex align-items-center gap-2 ms-xl-3 mt-3 mt-xl-0">
-                    <!-- search the database (search.php, Part IV) -->
-                            <a class="btn btn-sm btn-outline-light rounded-circle" href="search.php" aria-label="Search the database" title="Search">
-                                <i class="bi bi-search"></i></a>
+                        <!-- search the database (search.php, Part IV) -->
+                        <a class="btn btn-sm btn-outline-light rounded-circle" href="search.php" aria-label="Search the database" title="Search">
+                            <i class="bi bi-search"></i></a>
                         <!-- dark / light mode button (js/effects.js) -->
                         <button type="button" id="themeToggle" class="btn btn-sm btn-outline-light rounded-circle"
                                 aria-label="Switch between dark and light mode" title="Dark / light mode">
@@ -132,12 +133,13 @@
         <div class="row g-4 mb-5">
             <!-- ===== LOGIN FORM ===== -->
             <div class="col-lg-4">
+                <!-- Part IV: login.php checks the password and reads the member's data from MySQL -->
                 <form class="card border-0 shadow-sm rounded-4 overflow-hidden needs-validation" novalidate="novalidate" action="login.php" method="post">
                     <div class="card-header bg-success text-white py-3 border-0 fw-semibold"><i class="bi bi-box-arrow-in-right me-2"></i>Member Login</div>
                     <div class="card-body">
                         <div class="mb-3">
                             <label for="lEmail" class="form-label">Email</label>
-                            <input type="email" class="form-control rounded-3" id="lEmail" name="email" required="required" />
+                            <input type="email" class="form-control rounded-3" id="lEmail" name="email" required="required" maxlength="100" />
                             <div class="invalid-feedback">Please write your email.</div>
                         </div>
                         <div class="mb-3">
@@ -149,16 +151,17 @@
                             <input class="form-check-input" type="checkbox" name="remember_me" value="yes" id="lRemember" />
                             <label class="form-check-label" for="lRemember">Remember me on this device</label>
                         </div>
-                        <input type="hidden" name="form_name" value="login" />
                         <button class="btn rounded-pill btn-success w-100" type="submit">Log In</button>
                         <p class="small text-center mt-3 mb-0">Not a member yet? <a class="link-success" href="plans.html#join">Register here</a></p>
+                        <p class="small text-center text-body-secondary mt-2 mb-0">Demo: salim.habsi@gmail.com / Nashaat2026</p>
                     </div>
                 </form>
             </div>
 
-            <!-- ===== MEMBER SUMMARY (example member) ===== -->
+            <!-- ===== MEMBER SUMMARY (an EXAMPLE; the real data comes from login.php after logging in) ===== -->
             <div class="col-lg-8">
-                <h2 class="h3 fw-bold border-start border-warning border-4 ps-3 mb-3">Welcome back, Salim</h2>
+                <h2 class="h3 fw-bold border-start border-warning border-4 ps-3 mb-2">What you see after you log in <span class="badge rounded-pill text-bg-secondary fs-6 align-middle">example</span></h2>
+                <p class="small text-body-secondary mb-3">This is an example member. Log in to see <strong>your own</strong> plan, bookings and workouts from our database (login.php).</p>
                 <div class="row g-3 text-center">
                     <div class="col-sm-4">
                         <div class="card h-100 border-success">
@@ -219,10 +222,16 @@
         </div>
 
         <!-- ===== LOG A WORKOUT ===== -->
-        <form class="card border-0 shadow-sm rounded-4 overflow-hidden needs-validation" id="workout" novalidate="novalidate" action="log_workout.php" method="post">
-            <div class="card-header bg-warning py-3 border-0"><h2 class="h4 mb-0"><i class="bi bi-journal-plus me-2"></i>Log a Workout</h2></div>
+        <!-- Part IV: log_workout.php saves the workout in the "workout_logs" table -->
+        <form id="log" class="card border-0 shadow-sm rounded-4 overflow-hidden needs-validation" novalidate="novalidate" action="log_workout.php" method="post">
+            <div class="card-header text-bg-warning py-3 border-0"><h2 class="h4 mb-0"><i class="bi bi-journal-plus me-2"></i>Log a Workout</h2></div>
             <div class="card-body">
                 <div class="row g-3">
+                    <div class="col-md-4">
+                        <label for="wMember" class="form-label">Membership number</label>
+                        <input type="text" class="form-control rounded-3 text-uppercase" id="wMember" name="member_code" required="required" pattern="[Nn][Ss][Hh]-[0-9]{4}" placeholder="NSH-1001" />
+                        <div class="invalid-feedback">Format: NSH- and 4 digits, e.g. NSH-1001</div>
+                    </div>
                     <div class="col-md-4">
                         <label for="wDate" class="form-label">Date</label>
                         <input type="date" class="form-control rounded-3" id="wDate" name="workout_date" required="required" />
@@ -293,11 +302,9 @@
                     </div>
                     <div class="col-12">
                         <label for="wNotes" class="form-label">Notes</label>
-                        <textarea class="form-control rounded-3" id="wNotes" name="notes" rows="2"></textarea>
+                        <textarea class="form-control rounded-3" id="wNotes" name="notes" rows="2" maxlength="200"></textarea>
                     </div>
                 </div>
-                <input type="hidden" name="member_id" value="NSH-1001" />
-                <input type="hidden" name="form_name" value="workout_log" />
                 <div class="d-flex flex-wrap gap-2 mt-3">
                     <button class="btn rounded-pill btn-success" type="submit">Save Workout</button>
                     <button class="btn rounded-pill btn-outline-secondary" type="reset">Clear</button>
